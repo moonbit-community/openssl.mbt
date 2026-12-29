@@ -1,0 +1,564 @@
+----
+import {
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/async/types",
+  "moonbitlang/core/crypto/sha256",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let openssl_version : String = "3.5.2"
+
+///|
+async fn log_info(msg : String) -> Unit {
+  @stdio.stderr.text.write("INFO: \{msg}\n")
+}
+
+///|
+async fn log_warning(msg : String) -> Unit {
+  @stdio.stderr.text.write("WARNING: \{msg}\n")
+}
+
+///|
+fn home_dir(env : Map[String, String]) -> @path.Path raise {
+  let home = match @async.platform {
+    Windows =>
+      match env.get("USERPROFILE") {
+        Some(dir) if !dir.is_empty() => dir
+        _ =>
+          match (env.get("HOMEDRIVE"), env.get("HOMEPATH")) {
+            (Some(drive), Some(path)) if !drive.is_empty() || !path.is_empty() =>
+              drive + path
+            _ =>
+              match env.get("HOME") {
+                Some(dir) if !dir.is_empty() => dir
+                _ => fail("Unable to determine user home directory.")
+              }
+          }
+      }
+    _ =>
+      match env.get("HOME") {
+        Some(dir) if !dir.is_empty() => dir
+        _ => fail("Unable to determine user home directory.")
+      }
+  }
+  @path.Path(home)
+}
+
+///|
+fn is_windows_64bit(env : Map[String, String]) -> Bool {
+  match env.get("MOON_HOST_ARCH") {
+    Some(arch) =>
+      match arch.to_lower() {
+        "x86" | "i386" | "i686" => return false
+        "x86_64" | "amd64" | "aarch64" | "arm64" => return true
+        _ => ()
+      }
+    None => ()
+  }
+  match env.get("PROCESSOR_ARCHITEW6432") {
+    Some(arch) if !arch.is_empty() => return true
+    _ => ()
+  }
+  match env.get("PROCESSOR_ARCHITECTURE") {
+    Some(arch) if arch.to_lower() == "x86" => false
+    _ => true
+  }
+}
+
+///|
+fn parse_positive_int(text : StringView) -> Int32? {
+  let trimmed = text.trim()
+  if trimmed.is_empty() {
+    return None
+  }
+  let mut acc = 0
+  for c in trimmed {
+    if c < '0' || c > '9' {
+      return None
+    }
+    let digit = c.to_int() - '0'.to_int()
+    if acc > (2147483647 - digit) / 10 {
+      return None
+    }
+    acc = acc * 10 + digit
+  }
+  if acc > 0 {
+    Some(acc)
+  } else {
+    None
+  }
+}
+
+///|
+async fn cpu_count(env : Map[String, String]) -> Int32 {
+  match env.get("MOON_JOBS") {
+    Some(jobs) =>
+      match parse_positive_int(jobs) {
+        Some(n) => return n
+        None => ()
+      }
+    None => ()
+  }
+  let detected : @process.ProcessResult? = match @async.platform {
+    MacOS =>
+      Some(
+        @process.run(
+          "sysctl",
+          ["-n", "hw.ncpu"],
+          stdout=Collect,
+          stderr=Discard,
+          accepted_exit_code=code => code == 0,
+        ),
+      ) catch {
+        _ => None
+      }
+    Linux =>
+      Some(
+        @process.run("nproc", [], stdout=Collect, stderr=Discard, accepted_exit_code=code => {
+          code == 0
+        }),
+      ) catch {
+        _ => None
+      }
+    _ => None
+  }
+  match detected {
+    Some(res) => {
+      let text : String? = Some(res.stdout_text()) catch { _ => None }
+      match text {
+        Some(s) => parse_positive_int(s).unwrap_or(4)
+        None => 4
+      }
+    }
+    None => 4
+  }
+}
+
+///|
+fn resolve_proxy(url : StringView, env : Map[String, String]) -> @http.Proxy? {
+  let raw = if url.has_prefix("https://") {
+    match env.get("HTTPS_PROXY") {
+      Some(v) if !v.is_empty() => Some(v)
+      _ =>
+        match env.get("https_proxy") {
+          Some(v) if !v.is_empty() => Some(v)
+          _ => None
+        }
+    }
+  } else if url.has_prefix("http://") {
+    match env.get("HTTP_PROXY") {
+      Some(v) if !v.is_empty() => Some(v)
+      _ =>
+        match env.get("http_proxy") {
+          Some(v) if !v.is_empty() => Some(v)
+          _ => None
+        }
+    }
+  } else {
+    None
+  }
+  match raw {
+    Some(proxy_url) if proxy_url.has_prefix("http://") ||
+      proxy_url.has_prefix("https://") => Some(@http.Proxy(proxy_url))
+    _ => None
+  }
+}
+
+///|
+fn resolve_redirect(base_url : String, location : String) -> String raise {
+  if location.has_prefix("http://") || location.has_prefix("https://") {
+    return location
+  }
+  let scheme_end = match base_url.find("://") {
+    Some(idx) => idx
+    None => fail("Invalid base URL: \{base_url}")
+  }
+  let scheme = base_url[:scheme_end]
+  if location.has_prefix("//") {
+    return "\{scheme}:\{location}"
+  }
+  let after_scheme = base_url[scheme_end + 3:]
+  let authority = match after_scheme.find("/") {
+    Some(idx) => after_scheme[:idx]
+    None => after_scheme
+  }
+  if location.has_prefix("/") {
+    return "\{scheme}://\{authority}\{location}"
+  }
+  let base_path = match after_scheme.find("/") {
+    Some(idx) => after_scheme[idx:]
+    None => "/"
+  }
+  let base_dir = match base_path.rev_find("/") {
+    Some(idx) => base_path[:idx + 1]
+    None => "/"
+  }
+  "\{scheme}://\{authority}\{base_dir}\{location}"
+}
+
+///|
+async fn download_file(
+  url : String,
+  dest : String,
+  env : Map[String, String],
+) -> Unit {
+  @fs.remove(dest, recursive=true, allow_missing=true)
+  let mut current_url = url
+  for _ in 0..<10 {
+    let proxy = resolve_proxy(current_url, env)
+    let (response, conn) = @http.get_stream(current_url, proxy?)
+    match response.code {
+      301 | 302 | 303 | 307 | 308 => {
+        let location = response.headers.get(
+          @http.CaseInsensitiveString("location"),
+        )
+        conn.close()
+        match location {
+          Some(loc) => current_url = resolve_redirect(current_url, loc)
+          None =>
+            fail(
+              "Redirect response (\{response.code}) missing Location header for \{current_url}",
+            )
+        }
+      }
+      code if code >= 200 && code < 300 => {
+        defer conn.close()
+        let file = @fs.open(dest, mode=WriteOnly, create_mode=CreateOrTruncate)
+        defer file.close()
+        file.write_reader(conn)
+        return
+      }
+      _ => {
+        conn.close()
+        fail(
+          "Failed to download \{current_url}: HTTP \{response.code} \{response.reason}",
+        )
+      }
+    }
+  }
+  fail("Too many redirects while downloading \{url}")
+}
+
+///|
+fn bytes_to_hex(bytes : Bytes) -> String {
+  let digits = "0123456789abcdef"
+  let buf = StringBuilder()
+  for b in bytes {
+    let hi = (b.to_int() >> 4) & 0x0f
+    let lo = b.to_int() & 0x0f
+    buf.write_char(digits[hi].to_int().unsafe_to_char())
+    buf.write_char(digits[lo].to_int().unsafe_to_char())
+  }
+  buf.to_string()
+}
+
+///|
+async fn sha256_file_hex(path : String) -> String {
+  let file = @fs.open(path, mode=ReadOnly)
+  defer file.close()
+  let hasher = @sha256.Sha256()
+  while file.read() is Some(chunk) {
+    hasher.update(chunk)
+  }
+  bytes_to_hex(hasher.finish())
+}
+
+///|
+fn first_whitespace_token(text : StringView) -> String {
+  let trimmed = text.trim()
+  let buf = StringBuilder()
+  for c in trimmed {
+    if c == ' ' || c == '\t' || c == '\r' || c == '\n' {
+      break
+    }
+    buf.write_char(c)
+  }
+  buf.to_string()
+}
+
+///|
+async fn run_with_logging(
+  program : String,
+  args : Array[String],
+  cwd : String,
+  log_dir : String,
+  log_prefix : String,
+) -> Unit {
+  let stdout_path = (@path.Path(log_dir) / "\{log_prefix}.stdout").to_string()
+  let stderr_path = (@path.Path(log_dir) / "\{log_prefix}.stderr").to_string()
+  ignore(
+    @process.run(
+      program,
+      args,
+      cwd~,
+      stdout=ToFile(stdout_path),
+      stderr=ToFile(stderr_path),
+      accepted_exit_code=code => code == 0,
+    ),
+  )
+}
+
+///|
+async fn verify_openssl(version : String, env : Map[String, String]) -> Bool {
+  @fs.mkdir("vendor/src", recursive=true, allow_existing=true)
+  let sha_url = "https://github.com/openssl/openssl/releases/download/openssl-\{version}/openssl-\{version}.tar.gz.sha256"
+  let sha_dest = "vendor/src/openssl-\{version}.tar.gz.sha256"
+  download_file(sha_url, sha_dest, env)
+  let expected_sha256 = first_whitespace_token(@fs.read_text(sha_dest))
+  let tar_dest = "vendor/src/openssl-\{version}.tar.gz"
+  if !@fs.exists(tar_dest) {
+    return false
+  }
+  if @fs.kind(tar_dest) != Regular {
+    return false
+  }
+  let actual_sha256 = sha256_file_hex(tar_dest)
+  actual_sha256 == expected_sha256
+}
+
+///|
+async fn download_openssl(version : String, env : Map[String, String]) -> Unit {
+  @fs.mkdir("vendor/src", recursive=true, allow_existing=true)
+  let url = "https://github.com/openssl/openssl/releases/download/openssl-\{version}/openssl-\{version}.tar.gz"
+  let dest = "vendor/src/openssl-\{version}.tar.gz"
+  download_file(url, dest, env)
+  log_info("Downloaded OpenSSL \{version} to \{dest}")
+}
+
+///|
+async fn extract_openssl(version : String) -> Unit {
+  let tar_path = "vendor/src/openssl-\{version}.tar.gz"
+  if !@fs.exists(tar_path) {
+    fail("OpenSSL tarball \{tar_path} does not exist.")
+  }
+  ignore(
+    @process.run("tar", ["-xzf", tar_path, "-C", "vendor/src"], accepted_exit_code=code => {
+      code == 0
+    }),
+  )
+}
+
+///|
+async fn build_openssl(version : String, env : Map[String, String]) -> Unit {
+  let openssl_path = "vendor/src/openssl-\{version}"
+  if !@fs.exists(openssl_path) {
+    fail("OpenSSL source directory \{openssl_path} does not exist.")
+  }
+  let log_dir = "vendor/log/openssl"
+  @fs.mkdir(log_dir, recursive=true, allow_existing=true)
+  let prefix = @path.Path("vendor").resolve().to_string()
+  let openssldir = (home_dir(env) / ".moon" / "ssl").to_string()
+  match @async.platform {
+    Windows => {
+      let target = if is_windows_64bit(env) { "VC-WIN64A" } else { "VC-WIN32" }
+      run_with_logging(
+        "perl",
+        [
+          "Configure",
+          target,
+          "--prefix=\{prefix}",
+          "--openssldir=\{openssldir}",
+          "no-docs",
+          "no-shared",
+        ],
+        openssl_path,
+        log_dir,
+        "configure",
+      )
+    }
+    _ =>
+      run_with_logging(
+        "perl",
+        [
+          "Configure",
+          "--prefix=\{prefix}",
+          "--openssldir=\{openssldir}",
+          "no-docs",
+          "no-shared",
+        ],
+        openssl_path,
+        log_dir,
+        "configure",
+      )
+  }
+  log_info("Building OpenSSL...")
+  match @async.platform {
+    Windows => run_with_logging("nmake", [], openssl_path, log_dir, "build")
+    _ => {
+      let jobs = cpu_count(env)
+      run_with_logging(
+        "make",
+        ["-j", jobs.to_string()],
+        openssl_path,
+        log_dir,
+        "build",
+      )
+    }
+  }
+  log_info("Installing OpenSSL...")
+  match @async.platform {
+    Windows =>
+      run_with_logging("nmake", ["install"], openssl_path, log_dir, "install")
+    _ => run_with_logging("make", ["install"], openssl_path, log_dir, "install")
+  }
+}
+
+///|
+async fn openssl_is_built() -> Bool {
+  match @async.platform {
+    Windows =>
+      @fs.exists("vendor/lib/libssl.lib") &&
+      @fs.exists("vendor/lib/libcrypto.lib")
+    Linux =>
+      @fs.exists("vendor/lib64/libssl.a") &&
+      @fs.exists("vendor/lib64/libcrypto.a")
+    MacOS =>
+      @fs.exists("vendor/lib/libssl.a") && @fs.exists("vendor/lib/libcrypto.a")
+    @types.Platform::.. => fail("Unsupported platform")
+  }
+}
+
+///|
+fn extract_string_map(obj : Map[String, Json]) -> Map[String, String] {
+  let result : Map[String, String] = Map([])
+  for k, v in obj {
+    match v {
+      String(s) => result[k] = s
+      _ => ()
+    }
+  }
+  result
+}
+
+///|
+async fn read_config_env(
+  manual : Bool,
+  process_env : Map[String, String],
+) -> Map[String, String] {
+  if manual {
+    return process_env
+  }
+  let text = @stdio.stdin.text.read_all()
+  if text.trim().is_empty() {
+    return process_env
+  }
+  let parsed = @json.parse(text)
+  match parsed {
+    Object(obj) =>
+      match obj.get("env") {
+        Some(Object(inner_env)) => extract_string_map(inner_env)
+        _ => extract_string_map(obj)
+      }
+    _ => fail("Expected a JSON object on stdin.")
+  }
+}
+
+///|
+fn main {
+  let cmd = @argparse.Command("build.mbtx", about="Build OpenSSL for MoonBit", flags=[
+    @argparse.FlagArg(
+      "manual",
+      long="manual",
+      about="Run the build script manually without reading from stdin",
+    ),
+  ])
+  let args = @env.args()
+  let argv : ArrayView[String] = if args.length() > 1 { args[1:] } else { [] }
+  let manual = match cmd.parse_outcome(argv~) {
+    Parsed(matches) => matches.flags.get("manual").unwrap_or(false)
+    Help(text) => {
+      let out = if text.has_suffix("\n") { text } else { "\{text}\n" }
+      @stdio.stdout.text.write(out)
+      return
+    }
+    Version(text) => {
+      let out = if text.has_suffix("\n") { text } else { "\{text}\n" }
+      @stdio.stdout.text.write(out)
+      return
+    }
+    Failed(err) => {
+      @stdio.stderr.text.write("\{err}\n")
+      @env.exit(2)
+    }
+  }
+  let process_env = @env.get_env_vars()
+  let config_env = read_config_env(manual, process_env)
+  let moon_home = match config_env.get("MOON_HOME") {
+    Some(dir) if !dir.is_empty() => @path.Path(dir)
+    _ => home_dir(process_env) / ".moon"
+  }
+  if !@fs.exists(moon_home.to_string()) {
+    fail("MOON_HOME directory \{moon_home.to_string()} does not exist.")
+  }
+  let vendor = @path.Path("vendor")
+  if !openssl_is_built() {
+    if !verify_openssl(openssl_version, process_env) {
+      log_warning(
+        "Failed to verify the integrity of OpenSSL, re-downloading...",
+      )
+      download_openssl(openssl_version, process_env)
+    }
+    log_info("OpenSSL is not built, extracting and building...")
+    extract_openssl(openssl_version)
+    build_openssl(openssl_version, process_env)
+  }
+  let link_flags : Array[String] = []
+  let link_libs : Array[String] = []
+  let link_search_paths : Array[String] = []
+  match @async.platform {
+    Windows => {
+      let lib_dir = (vendor / "lib").resolve()
+      link_libs.push((lib_dir / "libssl").to_string())
+      link_libs.push((lib_dir / "libcrypto").to_string())
+    }
+    MacOS => {
+      link_libs.push("ssl")
+      link_libs.push("crypto")
+      link_search_paths.push((vendor / "lib").resolve().to_string())
+    }
+    Linux => {
+      link_libs.push("ssl")
+      link_libs.push("crypto")
+      link_search_paths.push((vendor / "lib64").resolve().to_string())
+    }
+    @types.Platform::.. => fail("Unsupported platform")
+  }
+  let cc = match config_env.get("CC") {
+    Some(cc_val) if !cc_val.is_empty() => cc_val
+    _ =>
+      match @async.platform {
+        Windows => "cl"
+        MacOS => "clang"
+        _ => "gcc"
+      }
+  }
+  let include_directory = (vendor / "include").resolve().to_string()
+  let cc_flags : Array[String] = match @async.platform {
+    Windows => ["/I\{include_directory}"]
+    _ => ["-I\{include_directory}"]
+  }
+  let output : Json = {
+    "vars": {
+      "CC": @json.to_json(cc),
+      "CC_FLAGS": @json.to_json(cc_flags.join(" ")),
+    },
+    "link_configs": [
+      {
+        "package": "tonyfettes/openssl",
+        "link_flags": @json.to_json(link_flags.join(" ")),
+        "link_libs": @json.to_json(link_libs),
+        "link_search_paths": @json.to_json(link_search_paths),
+      },
+    ],
+  }
+  @stdio.stdout.text.write(output.stringify())
+}

@@ -1,14 +1,13 @@
 import {
-  "tonyfettes/dl" @dl,
-  "tonyfettes/c" @c,
-  "tonyfettes/platform" @platform,
-  "tonyfettes/os" @os,
-  "moonbitlang/x/path" @path,
+  "tonyfettes/c",
+  "moonbitlang/core/async",
   "moonbitlang/core/debug",
-  "moonbitlang/core/env" @env,
-  "moonbitlang/core/buffer",
+  "moonbitlang/core/encoding/utf8" @encoding/utf8,
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
 }
 
 options(
+  "native-stub": [ "dl.c" ],
   targets: { "openssl.mbt": [ "native" ] },
 )

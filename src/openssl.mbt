@@ -5,7 +5,7 @@ pub const INIT_LOAD_SSL_STRINGS : UInt64 = 0x00200000UL
 pub const INIT_LOAD_CRYPTO_STRINGS : UInt64 = 0x00000002UL
 
 ///|
-pub fn init_ssl(opts : UInt64) -> Int raise OpenSslError {
+pub fn init_ssl(opts : UInt64) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.init_ssl)(opts, @c.null())
 }
@@ -49,7 +49,7 @@ pub fn SslCtx::set_cert_store(
 }
 
 ///|
-struct SslVerify(Int)
+struct SslVerify(Int32)
 
 ///|
 pub fn SslVerify::none() -> SslVerify {
@@ -58,9 +58,9 @@ pub fn SslVerify::none() -> SslVerify {
 
 ///|
 pub fn SslVerify::peer(
-  fail_if_no_peer_cert? : Bool = false,
-  client_once? : Bool = false,
-  post_handshake? : Bool = false,
+  fail_if_no_peer_cert~ : Bool = false,
+  client_once~ : Bool = false,
+  post_handshake~ : Bool = false,
 ) -> SslVerify {
   let mut mode = 0x01
   if fail_if_no_peer_cert {
@@ -88,22 +88,22 @@ pub fn SslCtx::set_verify(
 // SSL_CTRL constants for protocol version control (from OpenSSL ssl.h)
 
 ///|
-let ssl_ctrl_set_min_proto_version : Int = 123
+let ssl_ctrl_set_min_proto_version : Int32 = 123
 
 ///|
-let ssl_ctrl_set_max_proto_version : Int = 124
+let ssl_ctrl_set_max_proto_version : Int32 = 124
 
 ///|
-let ssl_ctrl_get_min_proto_version : Int = 130
+let ssl_ctrl_get_min_proto_version : Int32 = 130
 
 ///|
-let ssl_ctrl_get_max_proto_version : Int = 131
+let ssl_ctrl_get_max_proto_version : Int32 = 131
 
 ///|
 pub fn SslCtx::set_min_proto_version(
   ctx : SslCtx,
-  version : Int,
-) -> Int raise OpenSslError {
+  version : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctx_ctrl)(
     ctx,
@@ -116,8 +116,8 @@ pub fn SslCtx::set_min_proto_version(
 ///|
 pub fn SslCtx::set_max_proto_version(
   ctx : SslCtx,
-  version : Int,
-) -> Int raise OpenSslError {
+  version : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctx_ctrl)(
     ctx,
@@ -128,13 +128,13 @@ pub fn SslCtx::set_max_proto_version(
 }
 
 ///|
-pub fn SslCtx::get_min_proto_version(ctx : SslCtx) -> Int raise OpenSslError {
+pub fn SslCtx::get_min_proto_version(ctx : SslCtx) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctx_ctrl)(ctx, ssl_ctrl_get_min_proto_version, 0L, @c.null()).to_int()
 }
 
 ///|
-pub fn SslCtx::get_max_proto_version(ctx : SslCtx) -> Int raise OpenSslError {
+pub fn SslCtx::get_max_proto_version(ctx : SslCtx) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctx_ctrl)(ctx, ssl_ctrl_get_max_proto_version, 0L, @c.null()).to_int()
 }
@@ -142,8 +142,8 @@ pub fn SslCtx::get_max_proto_version(ctx : SslCtx) -> Int raise OpenSslError {
 ///|
 pub fn Ssl::set_min_proto_version(
   ssl : Ssl,
-  version : Int,
-) -> Int raise OpenSslError {
+  version : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctrl)(
     ssl,
@@ -156,8 +156,8 @@ pub fn Ssl::set_min_proto_version(
 ///|
 pub fn Ssl::set_max_proto_version(
   ssl : Ssl,
-  version : Int,
-) -> Int raise OpenSslError {
+  version : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctrl)(
     ssl,
@@ -168,13 +168,13 @@ pub fn Ssl::set_max_proto_version(
 }
 
 ///|
-pub fn Ssl::get_min_proto_version(ssl : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::get_min_proto_version(ssl : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctrl)(ssl, ssl_ctrl_get_min_proto_version, 0L, @c.null()).to_int()
 }
 
 ///|
-pub fn Ssl::get_max_proto_version(ssl : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::get_max_proto_version(ssl : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctrl)(ssl, ssl_ctrl_get_max_proto_version, 0L, @c.null()).to_int()
 }
@@ -239,13 +239,13 @@ pub fn SslCtx::set_default_verify_paths(
 pub fn SslCtx::set_cipher_list(
   ctx : SslCtx,
   str : Bytes,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(str, ptr => (api.ssl_ctx_set_cipher_list)(ctx, ptr))
 }
 
 ///|
-pub fn Ssl::set_cipher_list(ssl : Ssl, str : Bytes) -> Int raise OpenSslError {
+pub fn Ssl::set_cipher_list(ssl : Ssl, str : Bytes) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(str, ptr => (api.ssl_set_cipher_list)(ssl, ptr))
 }
@@ -254,13 +254,16 @@ pub fn Ssl::set_cipher_list(ssl : Ssl, str : Bytes) -> Int raise OpenSslError {
 pub fn SslCtx::set_ciphersuites(
   ctx : SslCtx,
   str : Bytes,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(str, ptr => (api.ssl_ctx_set_ciphersuites)(ctx, ptr))
 }
 
 ///|
-pub fn Ssl::set_ciphersuites(ssl : Ssl, str : Bytes) -> Int raise OpenSslError {
+pub fn Ssl::set_ciphersuites(
+  ssl : Ssl,
+  str : Bytes,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(str, ptr => (api.ssl_set_ciphersuites)(ssl, ptr))
 }
@@ -269,7 +272,7 @@ pub fn Ssl::set_ciphersuites(ssl : Ssl, str : Bytes) -> Int raise OpenSslError {
 pub fn SslCtx::use_certificate(
   ctx : SslCtx,
   cert : X509,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctx_use_certificate)(ctx, cert)
 }
@@ -278,7 +281,7 @@ pub fn SslCtx::use_certificate(
 pub fn SslCtx::use_PrivateKey(
   ctx : SslCtx,
   key : EvpPkey,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_ctx_use_private_key)(ctx, key)
 }
@@ -300,7 +303,7 @@ pub fn Ssl::new(ctx : SslCtx) -> Ssl raise OpenSslError {
 }
 
 ///|
-pub fn Ssl::set_fd(self : Ssl, fd : Int) -> Int raise OpenSslError {
+pub fn Ssl::set_fd(self : Ssl, fd : Int32) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_set_fd)(self, fd)
 }
@@ -308,7 +311,7 @@ pub fn Ssl::set_fd(self : Ssl, fd : Int) -> Int raise OpenSslError {
 // SSL_CTRL_SET_TLSEXT_HOSTNAME = 55, TLSEXT_NAMETYPE_host_name = 0
 
 ///|
-let ssl_ctrl_set_tlsext_hostname : Int = 55
+let ssl_ctrl_set_tlsext_hostname : Int32 = 55
 
 ///|
 let tlsext_nametype_host_name : Int64 = 0L
@@ -317,7 +320,7 @@ let tlsext_nametype_host_name : Int64 = 0L
 pub fn Ssl::set_tlsext_host_name(
   self : Ssl,
   name : Bytes,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(name, fn(ptr) {
     (api.ssl_ctrl)(
@@ -330,7 +333,7 @@ pub fn Ssl::set_tlsext_host_name(
 }
 
 ///|
-pub fn Ssl::set1_host(self : Ssl, name : Bytes) -> Int raise OpenSslError {
+pub fn Ssl::set1_host(self : Ssl, name : Bytes) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(name, ptr => (api.ssl_set1_host)(self, ptr))
 }
@@ -342,25 +345,25 @@ pub fn Ssl::set_accept_state(self : Ssl) -> Unit raise OpenSslError {
 }
 
 ///|
-pub fn Ssl::do_handshake(self : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::do_handshake(self : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_do_handshake)(self)
 }
 
 ///|
-pub fn Ssl::connect(self : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::connect(self : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_connect)(self)
 }
 
 ///|
-pub fn Ssl::accept(self : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::accept(self : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_accept)(self)
 }
 
 ///|
-pub fn Ssl::shutdown(self : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::shutdown(self : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_shutdown)(self)
 }
@@ -375,9 +378,9 @@ pub fn Ssl::free(self : Ssl) -> Unit raise OpenSslError {
 pub fn Ssl::read(
   ssl : Ssl,
   buf : Bytes,
-  off : Int,
-  num : Int,
-) -> Int raise OpenSslError {
+  off : Int32,
+  num : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(buf, ptr => {
     let offset = @c.Size::from_uint64(off.to_uint64())
@@ -389,9 +392,9 @@ pub fn Ssl::read(
 pub fn Ssl::write(
   self : Ssl,
   buf : Bytes,
-  off : Int,
-  num : Int,
-) -> Int raise OpenSslError {
+  off : Int32,
+  num : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(buf, ptr => {
     let offset = @c.Size::from_uint64(off.to_uint64())
@@ -410,7 +413,7 @@ pub enum SslError {
 }
 
 ///|
-pub impl Show for SslError with output(self, logger) {
+pub impl Show for SslError with fn output(self, logger) {
   match self {
     None => logger.write_string("None")
     ZeroReturn => logger.write_string("ZeroReturn")
@@ -432,7 +435,7 @@ fn init {
 }
 
 ///|
-pub fn Ssl::get_error(ssl : Ssl, ret : Int) -> SslError raise OpenSslError {
+pub fn Ssl::get_error(ssl : Ssl, ret : Int32) -> SslError raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_get_error)(ssl, ret)
 }
@@ -444,7 +447,7 @@ pub fn Ssl::get_version(ssl : Ssl) -> Bytes raise OpenSslError {
   if ptr.is_null() {
     return b""
   }
-  let buffer = @buffer.new()
+  let buffer = Buffer()
   for i = 0; ptr[i] != 0; i = i + 1 {
     buffer.write_byte(ptr[i])
   }
@@ -452,13 +455,13 @@ pub fn Ssl::get_version(ssl : Ssl) -> Bytes raise OpenSslError {
 }
 
 ///|
-pub fn Ssl::version(ssl : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::version(ssl : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_version)(ssl)
 }
 
 ///|
-pub fn Ssl::client_version(ssl : Ssl) -> Int raise OpenSslError {
+pub fn Ssl::client_version(ssl : Ssl) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_client_version)(ssl)
 }
@@ -569,7 +572,7 @@ pub fn X509Store::free(store : X509Store) -> Unit raise OpenSslError {
 pub fn X509Store::add_cert(
   store : X509Store,
   cert : X509,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.x509_store_add_cert)(store, cert)
 }
@@ -579,13 +582,13 @@ pub fn X509Store::add_cert(
 type Bio
 
 ///|
-pub fn Bio::new_mem_buf(buf : Bytes, len : Int) -> Bio raise OpenSslError {
+pub fn Bio::new_mem_buf(buf : Bytes, len : Int32) -> Bio raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(buf, ptr => (api.bio_new_mem_buf)(ptr, len))
 }
 
 ///|
-pub fn Bio::free(bio : Bio) -> Int raise OpenSslError {
+pub fn Bio::free(bio : Bio) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.bio_free)(bio)
 }
@@ -619,7 +622,7 @@ pub fn SslCtx::use_PrivateKey_file(
   ctx : SslCtx,
   file : Bytes,
   type_ : X509Filetype,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   let type_val = match type_ {
     Pem => 1
@@ -636,7 +639,7 @@ pub fn SslCtx::use_certificate_file(
   ctx : SslCtx,
   file : Bytes,
   type_ : X509Filetype,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   let type_val = match type_ {
     Pem => 1
@@ -668,9 +671,9 @@ pub fn Bio::new(ty : BioMethod) -> Bio raise OpenSslError {
 pub fn Bio::read(
   bio : Bio,
   buf : Bytes,
-  off : Int,
-  len : Int,
-) -> Int raise OpenSslError {
+  off : Int32,
+  len : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(buf, ptr => {
     let offset = @c.Size::from_uint64(off.to_uint64())
@@ -685,7 +688,7 @@ pub fn Bio::read_ex(
   offset : UInt64,
   length : UInt64,
   readbytes : Ref[UInt64],
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(data, ptr => {
     @c.borrow_ref(readbytes, out_ptr => {
@@ -699,9 +702,9 @@ pub fn Bio::read_ex(
 pub fn Bio::write(
   bio : Bio,
   buf : Bytes,
-  off : Int,
-  len : Int,
-) -> Int raise OpenSslError {
+  off : Int32,
+  len : Int32,
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(buf, ptr => {
     let offset = @c.Size::from_uint64(off.to_uint64())
@@ -716,7 +719,7 @@ pub fn Bio::write_ex(
   offset : UInt64,
   length : UInt64,
   written : Ref[UInt64],
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(data, ptr => {
     @c.borrow_ref(written, out_ptr => {
@@ -731,7 +734,7 @@ pub fn Ssl::set_bio(
   ssl : Ssl,
   rbio : Bio,
   wbio : Bio,
-) -> Int raise OpenSslError {
+) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.ssl_set_bio)(ssl, rbio, wbio)
   1
@@ -740,28 +743,28 @@ pub fn Ssl::set_bio(
 // BIO_CTRL constants (from OpenSSL bio.h)
 
 ///|
-let bio_ctrl_reset : Int = 1
+let bio_ctrl_reset : Int32 = 1
 
 ///|
-let bio_ctrl_eof : Int = 2
+let bio_ctrl_eof : Int32 = 2
 
 ///|
-let bio_ctrl_pending : Int = 10
+let bio_ctrl_pending : Int32 = 10
 
 ///|
-let bio_ctrl_flush : Int = 11
+let bio_ctrl_flush : Int32 = 11
 
 ///|
-let bio_ctrl_wpending : Int = 13
+let bio_ctrl_wpending : Int32 = 13
 
 ///|
-pub fn Bio::pending(bio : Bio) -> Int raise OpenSslError {
+pub fn Bio::pending(bio : Bio) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.bio_ctrl)(bio, bio_ctrl_pending, 0L, @c.null()).to_int()
 }
 
 ///|
-pub fn Bio::wpending(bio : Bio) -> Int raise OpenSslError {
+pub fn Bio::wpending(bio : Bio) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.bio_ctrl)(bio, bio_ctrl_wpending, 0L, @c.null()).to_int()
 }
@@ -779,19 +782,19 @@ pub fn Bio::ctrl_wpending(bio : Bio) -> UInt64 raise OpenSslError {
 }
 
 ///|
-pub fn Bio::reset(bio : Bio) -> Int raise OpenSslError {
+pub fn Bio::reset(bio : Bio) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.bio_ctrl)(bio, bio_ctrl_reset, 0L, @c.null()).to_int()
 }
 
 ///|
-pub fn Bio::flush(bio : Bio) -> Int raise OpenSslError {
+pub fn Bio::flush(bio : Bio) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.bio_ctrl)(bio, bio_ctrl_flush, 0L, @c.null()).to_int()
 }
 
 ///|
-pub fn Bio::eof(bio : Bio) -> Int raise OpenSslError {
+pub fn Bio::eof(bio : Bio) -> Int32 raise OpenSslError {
   let api = ensure_openssl()
   (api.bio_ctrl)(bio, bio_ctrl_eof, 0L, @c.null()).to_int()
 }
@@ -816,7 +819,7 @@ pub fn Err::peek_error() -> UInt64 raise OpenSslError {
 pub fn Err::error_string_n(
   err : UInt64,
   buf : Bytes,
-  len : Int,
+  len : Int32,
 ) -> Unit raise OpenSslError {
   let api = ensure_openssl()
   @c.borrow_bytes(buf, ptr => (api.err_error_string_n)(err, ptr, len))
@@ -824,28 +827,28 @@ pub fn Err::error_string_n(
 
 ///|
 // SSL Protocol Version Constants
-pub const SSL3_VERSION : Int = 0x0300
+pub const SSL3_VERSION : Int32 = 0x0300
 
 ///|
-pub const TLS1_VERSION : Int = 0x0301
+pub const TLS1_VERSION : Int32 = 0x0301
 
 ///|
-pub const TLS1_1_VERSION : Int = 0x0302
+pub const TLS1_1_VERSION : Int32 = 0x0302
 
 ///|
-pub const TLS1_2_VERSION : Int = 0x0303
+pub const TLS1_2_VERSION : Int32 = 0x0303
 
 ///|
-pub const TLS1_3_VERSION : Int = 0x0304
+pub const TLS1_3_VERSION : Int32 = 0x0304
 
 ///|
-pub const DTLS1_VERSION : Int = 0xFEFF
+pub const DTLS1_VERSION : Int32 = 0xFEFF
 
 ///|
-pub const DTLS1_2_VERSION : Int = 0xFEFD
+pub const DTLS1_2_VERSION : Int32 = 0xFEFD
 
 ///|
-pub const DTLS1_BAD_VER : Int = 0x0100
+pub const DTLS1_BAD_VER : Int32 = 0x0100
 
 ///|
 // SSL Option Constants (based on SSL_OP_BIT macros)
@@ -953,19 +956,19 @@ pub const SSL_OP_ALL : UInt64 = 0x80000850UL // SSL_OP_CRYPTOPRO_TLSEXT_BUG | SS
 
 ///|
 // BIO Socket Connection Mode Constants
-pub const BIO_SOCK_REUSEADDR : Int = 0x01
+pub const BIO_SOCK_REUSEADDR : Int32 = 0x01
 
 ///|
-pub const BIO_SOCK_V6_ONLY : Int = 0x02
+pub const BIO_SOCK_V6_ONLY : Int32 = 0x02
 
 ///|
-pub const BIO_SOCK_KEEPALIVE : Int = 0x04
+pub const BIO_SOCK_KEEPALIVE : Int32 = 0x04
 
 ///|
-pub const BIO_SOCK_NONBLOCK : Int = 0x08
+pub const BIO_SOCK_NONBLOCK : Int32 = 0x08
 
 ///|
-pub const BIO_SOCK_NODELAY : Int = 0x10
+pub const BIO_SOCK_NODELAY : Int32 = 0x10
 
 ///|
-pub const BIO_SOCK_TFO : Int = 0x20
+pub const BIO_SOCK_TFO : Int32 = 0x20
