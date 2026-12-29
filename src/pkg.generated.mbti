@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "tonyfettes/openssl"
 
 import {
@@ -6,29 +6,29 @@ import {
 }
 
 // Values
-pub const BIO_SOCK_KEEPALIVE : Int = 0x04
+pub const BIO_SOCK_KEEPALIVE : Int32 = 0x04
 
-pub const BIO_SOCK_NODELAY : Int = 0x10
+pub const BIO_SOCK_NODELAY : Int32 = 0x10
 
-pub const BIO_SOCK_NONBLOCK : Int = 0x08
+pub const BIO_SOCK_NONBLOCK : Int32 = 0x08
 
-pub const BIO_SOCK_REUSEADDR : Int = 0x01
+pub const BIO_SOCK_REUSEADDR : Int32 = 0x01
 
-pub const BIO_SOCK_TFO : Int = 0x20
+pub const BIO_SOCK_TFO : Int32 = 0x20
 
-pub const BIO_SOCK_V6_ONLY : Int = 0x02
+pub const BIO_SOCK_V6_ONLY : Int32 = 0x02
 
-pub const DTLS1_2_VERSION : Int = 0xFEFD
+pub const DTLS1_2_VERSION : Int32 = 0xFEFD
 
-pub const DTLS1_BAD_VER : Int = 0x0100
+pub const DTLS1_BAD_VER : Int32 = 0x0100
 
-pub const DTLS1_VERSION : Int = 0xFEFF
+pub const DTLS1_VERSION : Int32 = 0xFEFF
 
 pub const INIT_LOAD_CRYPTO_STRINGS : UInt64 = 0x00000002
 
 pub const INIT_LOAD_SSL_STRINGS : UInt64 = 0x00200000
 
-pub const SSL3_VERSION : Int = 0x0300
+pub const SSL3_VERSION : Int32 = 0x0300
 
 pub const SSL_OP_ALL : UInt64 = 0x80000850
 
@@ -98,13 +98,13 @@ pub const SSL_OP_TLSEXT_PADDING : UInt64 = 0x10
 
 pub const SSL_OP_TLS_ROLLBACK_BUG : UInt64 = 0x800000
 
-pub const TLS1_1_VERSION : Int = 0x0302
+pub const TLS1_1_VERSION : Int32 = 0x0302
 
-pub const TLS1_2_VERSION : Int = 0x0303
+pub const TLS1_2_VERSION : Int32 = 0x0303
 
-pub const TLS1_3_VERSION : Int = 0x0304
+pub const TLS1_3_VERSION : Int32 = 0x0304
 
-pub const TLS1_VERSION : Int = 0x0301
+pub const TLS1_VERSION : Int32 = 0x0301
 
 pub const X509_V_ERR_CERT_HAS_EXPIRED : Int64 = 10
 
@@ -122,7 +122,7 @@ pub const X509_V_ERR_UNSPECIFIED : Int64 = 1
 
 pub const X509_V_OK : Int64 = 0
 
-pub fn init_ssl(UInt64) -> Int raise OpenSslError
+pub fn init_ssl(UInt64) -> Int32 raise OpenSslError
 
 // Errors
 type OpenSslError
@@ -132,25 +132,25 @@ pub impl Show for OpenSslError
 type Bio
 pub fn Bio::ctrl_pending(Self) -> UInt64 raise OpenSslError
 pub fn Bio::ctrl_wpending(Self) -> UInt64 raise OpenSslError
-pub fn Bio::eof(Self) -> Int raise OpenSslError
-pub fn Bio::flush(Self) -> Int raise OpenSslError
-pub fn Bio::free(Self) -> Int raise OpenSslError
+pub fn Bio::eof(Self) -> Int32 raise OpenSslError
+pub fn Bio::flush(Self) -> Int32 raise OpenSslError
+pub fn Bio::free(Self) -> Int32 raise OpenSslError
 pub fn Bio::new(BioMethod) -> Self raise OpenSslError
-pub fn Bio::new_mem_buf(Bytes, Int) -> Self raise OpenSslError
-pub fn Bio::pending(Self) -> Int raise OpenSslError
-pub fn Bio::read(Self, Bytes, Int, Int) -> Int raise OpenSslError
-pub fn Bio::read_ex(Self, Bytes, UInt64, UInt64, @ref.Ref[UInt64]) -> Int raise OpenSslError
-pub fn Bio::reset(Self) -> Int raise OpenSslError
+pub fn Bio::new_mem_buf(Bytes, Int32) -> Self raise OpenSslError
+pub fn Bio::pending(Self) -> Int32 raise OpenSslError
+pub fn Bio::read(Self, Bytes, Int32, Int32) -> Int32 raise OpenSslError
+pub fn Bio::read_ex(Self, Bytes, UInt64, UInt64, @ref.Ref[UInt64]) -> Int32 raise OpenSslError
+pub fn Bio::reset(Self) -> Int32 raise OpenSslError
 pub fn Bio::s_mem() -> BioMethod raise OpenSslError
-pub fn Bio::wpending(Self) -> Int raise OpenSslError
-pub fn Bio::write(Self, Bytes, Int, Int) -> Int raise OpenSslError
-pub fn Bio::write_ex(Self, Bytes, UInt64, UInt64, @ref.Ref[UInt64]) -> Int raise OpenSslError
+pub fn Bio::wpending(Self) -> Int32 raise OpenSslError
+pub fn Bio::write(Self, Bytes, Int32, Int32) -> Int32 raise OpenSslError
+pub fn Bio::write_ex(Self, Bytes, UInt64, UInt64, @ref.Ref[UInt64]) -> Int32 raise OpenSslError
 
 type BioMethod
 
 #external
 pub type Err
-pub fn Err::error_string_n(UInt64, Bytes, Int) -> Unit raise OpenSslError
+pub fn Err::error_string_n(UInt64, Bytes, Int32) -> Unit raise OpenSslError
 pub fn Err::get_error() -> UInt64 raise OpenSslError
 pub fn Err::peek_error() -> UInt64 raise OpenSslError
 
@@ -162,55 +162,55 @@ pub fn Pem::read_bio_PrivateKey(Bio) -> EvpPkey raise OpenSslError
 pub fn Pem::read_bio_x509(Bio) -> X509 raise OpenSslError
 
 type Ssl
-pub fn Ssl::accept(Self) -> Int raise OpenSslError
+pub fn Ssl::accept(Self) -> Int32 raise OpenSslError
 pub fn Ssl::clear_options(Self, UInt64) -> UInt64 raise OpenSslError
-pub fn Ssl::client_version(Self) -> Int raise OpenSslError
-pub fn Ssl::connect(Self) -> Int raise OpenSslError
-pub fn Ssl::do_handshake(Self) -> Int raise OpenSslError
+pub fn Ssl::client_version(Self) -> Int32 raise OpenSslError
+pub fn Ssl::connect(Self) -> Int32 raise OpenSslError
+pub fn Ssl::do_handshake(Self) -> Int32 raise OpenSslError
 pub fn Ssl::free(Self) -> Unit raise OpenSslError
 pub fn Ssl::get0_peer_certificate(Self) -> X509? raise OpenSslError
 pub fn Ssl::get1_peer_certificate(Self) -> X509? raise OpenSslError
-pub fn Ssl::get_error(Self, Int) -> SslError raise OpenSslError
-pub fn Ssl::get_max_proto_version(Self) -> Int raise OpenSslError
-pub fn Ssl::get_min_proto_version(Self) -> Int raise OpenSslError
+pub fn Ssl::get_error(Self, Int32) -> SslError raise OpenSslError
+pub fn Ssl::get_max_proto_version(Self) -> Int32 raise OpenSslError
+pub fn Ssl::get_min_proto_version(Self) -> Int32 raise OpenSslError
 pub fn Ssl::get_options(Self) -> UInt64 raise OpenSslError
 pub fn Ssl::get_verify_result(Self) -> Int64 raise OpenSslError
 pub fn Ssl::get_version(Self) -> Bytes raise OpenSslError
 pub fn Ssl::new(SslCtx) -> Self raise OpenSslError
-pub fn Ssl::read(Self, Bytes, Int, Int) -> Int raise OpenSslError
-pub fn Ssl::set1_host(Self, Bytes) -> Int raise OpenSslError
+pub fn Ssl::read(Self, Bytes, Int32, Int32) -> Int32 raise OpenSslError
+pub fn Ssl::set1_host(Self, Bytes) -> Int32 raise OpenSslError
 pub fn Ssl::set_accept_state(Self) -> Unit raise OpenSslError
-pub fn Ssl::set_bio(Self, Bio, Bio) -> Int raise OpenSslError
-pub fn Ssl::set_cipher_list(Self, Bytes) -> Int raise OpenSslError
-pub fn Ssl::set_ciphersuites(Self, Bytes) -> Int raise OpenSslError
-pub fn Ssl::set_fd(Self, Int) -> Int raise OpenSslError
-pub fn Ssl::set_max_proto_version(Self, Int) -> Int raise OpenSslError
-pub fn Ssl::set_min_proto_version(Self, Int) -> Int raise OpenSslError
+pub fn Ssl::set_bio(Self, Bio, Bio) -> Int32 raise OpenSslError
+pub fn Ssl::set_cipher_list(Self, Bytes) -> Int32 raise OpenSslError
+pub fn Ssl::set_ciphersuites(Self, Bytes) -> Int32 raise OpenSslError
+pub fn Ssl::set_fd(Self, Int32) -> Int32 raise OpenSslError
+pub fn Ssl::set_max_proto_version(Self, Int32) -> Int32 raise OpenSslError
+pub fn Ssl::set_min_proto_version(Self, Int32) -> Int32 raise OpenSslError
 pub fn Ssl::set_options(Self, UInt64) -> UInt64 raise OpenSslError
-pub fn Ssl::set_tlsext_host_name(Self, Bytes) -> Int raise OpenSslError
-pub fn Ssl::shutdown(Self) -> Int raise OpenSslError
-pub fn Ssl::version(Self) -> Int raise OpenSslError
-pub fn Ssl::write(Self, Bytes, Int, Int) -> Int raise OpenSslError
+pub fn Ssl::set_tlsext_host_name(Self, Bytes) -> Int32 raise OpenSslError
+pub fn Ssl::shutdown(Self) -> Int32 raise OpenSslError
+pub fn Ssl::version(Self) -> Int32 raise OpenSslError
+pub fn Ssl::write(Self, Bytes, Int32, Int32) -> Int32 raise OpenSslError
 
 type SslCtx
 pub fn SslCtx::clear_options(Self, UInt64) -> UInt64 raise OpenSslError
 pub fn SslCtx::free(Self) -> Unit raise OpenSslError
-pub fn SslCtx::get_max_proto_version(Self) -> Int raise OpenSslError
-pub fn SslCtx::get_min_proto_version(Self) -> Int raise OpenSslError
+pub fn SslCtx::get_max_proto_version(Self) -> Int32 raise OpenSslError
+pub fn SslCtx::get_min_proto_version(Self) -> Int32 raise OpenSslError
 pub fn SslCtx::get_options(Self) -> UInt64 raise OpenSslError
 pub fn SslCtx::new(SslMethod) -> Self raise OpenSslError
 pub fn SslCtx::set_cert_store(Self, X509Store) -> Unit raise OpenSslError
-pub fn SslCtx::set_cipher_list(Self, Bytes) -> Int raise OpenSslError
-pub fn SslCtx::set_ciphersuites(Self, Bytes) -> Int raise OpenSslError
+pub fn SslCtx::set_cipher_list(Self, Bytes) -> Int32 raise OpenSslError
+pub fn SslCtx::set_ciphersuites(Self, Bytes) -> Int32 raise OpenSslError
 pub fn SslCtx::set_default_verify_paths(Self) -> Unit raise OpenSslError
-pub fn SslCtx::set_max_proto_version(Self, Int) -> Int raise OpenSslError
-pub fn SslCtx::set_min_proto_version(Self, Int) -> Int raise OpenSslError
+pub fn SslCtx::set_max_proto_version(Self, Int32) -> Int32 raise OpenSslError
+pub fn SslCtx::set_min_proto_version(Self, Int32) -> Int32 raise OpenSslError
 pub fn SslCtx::set_options(Self, UInt64) -> UInt64 raise OpenSslError
 pub fn SslCtx::set_verify(Self, SslVerify) -> Unit raise OpenSslError
-pub fn SslCtx::use_PrivateKey(Self, EvpPkey) -> Int raise OpenSslError
-pub fn SslCtx::use_PrivateKey_file(Self, Bytes, X509Filetype) -> Int raise OpenSslError
-pub fn SslCtx::use_certificate(Self, X509) -> Int raise OpenSslError
-pub fn SslCtx::use_certificate_file(Self, Bytes, X509Filetype) -> Int raise OpenSslError
+pub fn SslCtx::use_PrivateKey(Self, EvpPkey) -> Int32 raise OpenSslError
+pub fn SslCtx::use_PrivateKey_file(Self, Bytes, X509Filetype) -> Int32 raise OpenSslError
+pub fn SslCtx::use_certificate(Self, X509) -> Int32 raise OpenSslError
+pub fn SslCtx::use_certificate_file(Self, Bytes, X509Filetype) -> Int32 raise OpenSslError
 
 pub enum SslError {
   None
@@ -247,11 +247,10 @@ pub(all) enum X509Filetype {
 type X509Name
 
 type X509Store
-pub fn X509Store::add_cert(Self, X509) -> Int raise OpenSslError
+pub fn X509Store::add_cert(Self, X509) -> Int32 raise OpenSslError
 pub fn X509Store::free(Self) -> Unit raise OpenSslError
 pub fn X509Store::new() -> Self raise OpenSslError
 
 // Type aliases
 
 // Traits
-

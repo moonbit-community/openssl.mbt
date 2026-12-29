@@ -1,0 +1,11 @@
+# .moonignore overrides .gitignore, so retain its exclusions here.
+_build/
+target
+target/
+.mooncakes/
+vendor/
+test/
+.claude/
+.vscode/
+.moonagent/
+.env
