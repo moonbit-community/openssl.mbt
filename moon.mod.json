@@ -23,5 +23,5 @@
     ".env"
   ],
   "preferred-target": "native",
-  "--moonbit-unstable-prebuild": "build.py"
+  "--moonbit-unstable-prebuild": "build.mbtx"
 }
